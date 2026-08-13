@@ -1,92 +1,71 @@
-const jwt = require("jsonwebtoken");
-const User = require("../models/User");
+const jwt = require('jsonwebtoken');
+const User = require('../models/User');
 
-function signToken(user) {
-  return jwt.sign(
-    { id: user._id, role: user.role, username: user.username },
-    process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
-  );
-}
+const signToken = (user) =>
+  jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, {
+    expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  });
 
-function publicUser(user) {
-  return {
-    id: user._id,
-    username: user.username,
-    name: user.name,
-    email: user.email,
-    phone: user.phone,
-    role: user.role,
-    specialization: user.specialization,
-    age: user.age,
-    gender: user.gender,
-  };
-}
-async function register(req, res) {
+const sanitizeUser = (user) => ({
+  id: user._id,
+  name: user.name,
+  username: user.username,
+  email: user.email,
+  role: user.role,
+  phone: user.phone,
+  specialization: user.specialization,
+});
+
+exports.register = async (req, res) => {
   try {
-    const { username, password, name, email, phone, role, specialization, age, gender } = req.body;
+    const { name, username, email, password, role, phone, specialization } = req.body;
 
-    if (!username || !password || !name || !email || !role) {
-      return res.status(400).json({ message: "username, password, name, email and role are required" });
+    if (!name || !username || !email || !password || !role) {
+      return res.status(400).json({ message: 'name, username, email, password and role are required' });
+    }
+    if (!['patient', 'doctor'].includes(role)) {
+      return res.status(400).json({ message: "role must be 'patient' or 'doctor'" });
     }
 
-    if (!["doctor", "patient"].includes(role)) {
-      return res.status(400).json({ message: "role must be either 'doctor' or 'patient'" });
-    }
-
-    const existing = await User.findOne({
-      $or: [{ username: username.toLowerCase() }, { email: email.toLowerCase() }],
-    });
+    const existing = await User.findOne({ $or: [{ username: username.toLowerCase() }, { email: email.toLowerCase() }] });
     if (existing) {
-      return res.status(409).json({ message: "A user with that username or email already exists" });
+      return res.status(409).json({ message: 'Username or email already registered' });
     }
 
-    const user = await User.create({
-      username,
-      password,
-      name,
-      email,
-      phone,
-      role,
-      specialization,
-      age,
-      gender,
-    });
-
+    const user = await User.create({ name, username, email, password, role, phone, specialization });
     const token = signToken(user);
-    return res.status(201).json({ message: "User registered successfully", token, user: publicUser(user) });
+
+    res.status(201).json({ message: 'User registered successfully', token, user: sanitizeUser(user) });
   } catch (err) {
-    if (err.name === "ValidationError") {
-      return res.status(400).json({ message: err.message });
-    }
-    console.error("[authController/register] - authController.js:62", err);
-    return res.status(500).json({ message: "Server error while registering user" });
+    res.status(500).json({ message: 'Registration failed', error: err.message });
   }
-}
-async function login(req, res) {
+};
+
+
+exports.login = async (req, res) => {
   try {
     const { username, password } = req.body;
-
     if (!username || !password) {
-      return res.status(400).json({ message: "username and password are required" });
+      return res.status(400).json({ message: 'username and password are required' });
     }
 
-    const user = await User.findOne({ username: username.toLowerCase() }).select("+password");
+    const user = await User.findOne({ username: username.toLowerCase() }).select('+password');
     if (!user) {
-      return res.status(401).json({ message: "Invalid username or password" });
+      return res.status(401).json({ message: 'Invalid username or password' });
     }
 
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
-      return res.status(401).json({ message: "Invalid username or password" });
+      return res.status(401).json({ message: 'Invalid username or password' });
     }
 
     const token = signToken(user);
-    return res.json({ message: "Login successful", token, user: publicUser(user) });
+    res.json({ message: 'Login successful', token, user: sanitizeUser(user) });
   } catch (err) {
-    console.error("[authController/login] - authController.js:87", err);
-    return res.status(500).json({ message: "Server error while logging in" });
+    res.status(500).json({ message: 'Login failed', error: err.message });
   }
-}
+};
 
-module.exports = { register, login };
+exports.getMe = async (req, res) => {
+  res.json({ user: sanitizeUser(req.user) });
+};
