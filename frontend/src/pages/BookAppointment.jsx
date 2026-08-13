@@ -1,173 +1,73 @@
-import React, { useEffect, useState } from "react";
-import { UserAPI, AppointmentAPI } from "../services/api";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import api from '../api/axios';
 
-const BookAppointment = () => {
+export default function BookAppointment() {
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-
   const [doctors, setDoctors] = useState([]);
-
-  const [formData, setFormData] = useState({
-    doctorId: "",
-    date: "",
-    time: "",
-    reason: "",
+  const [form, setForm] = useState({
+    doctorId: searchParams.get('doctorId') || '',
+    date: '',
+    time: '',
+    reason: '',
   });
-
-  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const fetchDoctors = async () => {
-      try {
-        const data = await UserAPI.getDoctors();
-
-        setDoctors(data.doctors || []);
-      } catch (error) {
-        console.error("Failed to fetch doctors:", error);
-      }
-    };
-
-    fetchDoctors();
+    api.get('/users/doctors').then((res) => setDoctors(res.data.doctors));
   }, []);
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (
-      !formData.doctorId ||
-      !formData.date ||
-      !formData.time
-    ) {
-      alert("Please select doctor, date and time");
-
-      return;
-    }
-
+    setError('');
+    setSuccess('');
+    setBusy(true);
     try {
-      setLoading(true);
-
-      const data = await AppointmentAPI.book({
-        doctorId: formData.doctorId,
-        date: formData.date,
-        time: formData.time,
-        reason: formData.reason,
-      });
-
-      alert(
-        data.message || "Appointment booked successfully"
-      );
-
-      navigate("/appointments");
-
-    } catch (error) {
-      alert(error.message || "Failed to book appointment");
+      await api.post('/appointments', form);
+      setSuccess('Appointment booked successfully!');
+      setTimeout(() => navigate('/appointments'), 1000);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to book appointment');
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
 
   return (
-    <div className="max-w-xl mx-auto mt-10 p-6 bg-white shadow rounded-lg">
+    <div className="page">
+      <form className="card form-narrow" onSubmit={handleSubmit}>
+        <h2>Book an Appointment</h2>
+        {error && <p className="error">{error}</p>}
+        {success && <p className="success">{success}</p>}
 
-      <h1 className="text-2xl font-bold mb-6">
-        Book Appointment
-      </h1>
-
-      <form onSubmit={handleSubmit} className="space-y-5">
-
-        <div>
-          <label className="block mb-2 font-medium">
-            Select Doctor
-          </label>
-
-          <select
-            name="doctorId"
-            value={formData.doctorId}
-            onChange={handleChange}
-            className="w-full border p-3 rounded"
-          >
-            <option value="">
-              Select Doctor
+        <label>Doctor</label>
+        <select name="doctorId" value={form.doctorId} onChange={handleChange} required>
+          <option value="">Select a doctor</option>
+          {doctors.map((doc) => (
+            <option key={doc._id} value={doc._id}>
+              Dr. {doc.name} — {doc.specialization || 'General Physician'}
             </option>
+          ))}
+        </select>
 
-            {doctors.map((doctor) => (
-              <option
-                key={doctor._id}
-                value={doctor._id}
-              >
-                Dr. {doctor.name}
-                {doctor.specialization
-                  ? ` - ${doctor.specialization}`
-                  : ""}
-              </option>
-            ))}
-          </select>
-        </div>
+        <label>Date</label>
+        <input type="date" name="date" value={form.date} onChange={handleChange} required />
 
-        <div>
-          <label className="block mb-2 font-medium">
-            Appointment Date
-          </label>
+        <label>Time</label>
+        <input type="time" name="time" value={form.time} onChange={handleChange} required />
 
-          <input
-            type="date"
-            name="date"
-            value={formData.date}
-            onChange={handleChange}
-            min={new Date().toISOString().split("T")[0]}
-            className="w-full border p-3 rounded"
-          />
-        </div>
+        <label>Reason (optional)</label>
+        <textarea name="reason" value={form.reason} onChange={handleChange} rows={3} />
 
-        <div>
-          <label className="block mb-2 font-medium">
-            Appointment Time
-          </label>
-
-          <input
-            type="time"
-            name="time"
-            value={formData.time}
-            onChange={handleChange}
-            className="w-full border p-3 rounded"
-          />
-        </div>
-
-        <div>
-          <label className="block mb-2 font-medium">
-            Reason for Appointment
-          </label>
-
-          <textarea
-            name="reason"
-            value={formData.reason}
-            onChange={handleChange}
-            placeholder="Enter reason for appointment"
-            rows="4"
-            className="w-full border p-3 rounded"
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-blue-600 text-white p-3 rounded hover:bg-blue-700 disabled:bg-gray-400"
-        >
-          {loading
-            ? "Booking..."
-            : "Book Appointment"}
+        <button className="btn" type="submit" disabled={busy}>
+          {busy ? 'Booking...' : 'Book Appointment'}
         </button>
-
       </form>
     </div>
   );
-};
-
-export default BookAppointment;
+}

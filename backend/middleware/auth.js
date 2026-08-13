@@ -11,6 +11,14 @@ const protect = async (req, res, next) => {
       });
     }
 
+    if (!process.env.JWT_SECRET) {
+      console.error("JWT_SECRET is missing in .env - auth.js:15");
+
+      return res.status(500).json({
+        message: "Server configuration error: JWT_SECRET is missing",
+      });
+    }
+
     const token = authHeader.split(" ")[1];
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
@@ -27,7 +35,7 @@ const protect = async (req, res, next) => {
 
     next();
   } catch (error) {
-    console.error("[auth middleware] - auth.js:30", error.message);
+    console.error("AUTH ERROR: - auth.js:38", error.message);
 
     return res.status(401).json({
       message: "Not authorized, invalid or expired token",

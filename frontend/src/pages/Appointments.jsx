@@ -1,104 +1,74 @@
-import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { AppointmentAPI } from "../services/api.js";
-import { useAuth } from "../context/AuthContext.jsx";
-import AppointmentTicket from "../components/AppointmentTicket.jsx";
-
-const FILTERS = [
-  { key: "", label: "All" },
-  { key: "booked", label: "Booked" },
-  { key: "cancelled", label: "Cancelled" },
-  { key: "completed", label: "Completed" },
-];
+import { useEffect, useState } from 'react';
+import api from '../api/axios';
+import { useAuth } from '../context/AuthContext';
 
 export default function Appointments() {
   const { user } = useAuth();
   const [appointments, setAppointments] = useState([]);
-  const [filter, setFilter] = useState("");
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
-  async function load(status) {
+  const load = () => {
     setLoading(true);
-    setError("");
-    try {
-      const data = await AppointmentAPI.list(status);
-      setAppointments(data.appointments);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }
+    api
+      .get('/appointments')
+      .then((res) => setAppointments(res.data.appointments))
+      .catch((err) => setError(err.response?.data?.message || 'Failed to load appointments'))
+      .finally(() => setLoading(false));
+  };
 
-  useEffect(() => {
-    load(filter);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter]);
+  useEffect(load, []);
 
-  async function handleCancel(id) {
+  const handleCancel = async (id) => {
+    if (!confirm('Cancel this appointment?')) return;
     try {
-      await AppointmentAPI.cancel(id);
-      setAppointments((prev) =>
-        prev.map((a) => (a._id === id ? { ...a, status: "cancelled" } : a))
-      );
+      await api.delete(`/appointments/${id}`);
+      load();
     } catch (err) {
-      setError(err.message);
+      alert(err.response?.data?.message || 'Failed to cancel appointment');
     }
-  }
+  };
+
+  if (loading) return <p className="page">Loading appointments...</p>;
 
   return (
-    <div className="main">
-      <div className="page-header">
-        <div className="eyebrow">Schedule</div>
-        <h1 className="page-title">Your appointments</h1>
-        <p className="page-sub">
-          {user?.role === "patient"
-            ? "Every appointment you've booked, cancelled, or completed."
-            : "Every appointment booked with you by patients."}
-        </p>
-      </div>
+    <div className="page">
+      <h2>My Appointments</h2>
+      {error && <p className="error">{error}</p>}
+      {appointments.length === 0 && <p>No appointments yet.</p>}
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
-        <div style={{ display: "flex", gap: 8 }}>
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              className="btn btn-ghost"
-              style={filter === f.key ? { background: "var(--ink)", color: "#fff", borderColor: "var(--ink)" } : {}}
-              onClick={() => setFilter(f.key)}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-        {user?.role === "patient" && (
-          <Link to="/doctors" className="btn btn-primary">
-            + Book appointment
-          </Link>
-        )}
-      </div>
-
-      {error && <div className="alert alert-error">{error}</div>}
-
-      {loading ? (
-        <div className="loading-line">Loading appointments\u2026</div>
-      ) : appointments.length === 0 ? (
-        <div className="empty-state">
-          <div className="glyph">Nothing scheduled</div>
-          <p>
-            {user?.role === "patient"
-              ? "You haven't booked any appointments yet."
-              : "No patients have booked with you yet."}
-          </p>
-        </div>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <table className="table">
+        <thead>
+          <tr>
+            <th>{user.role === 'doctor' ? 'Patient' : 'Doctor'}</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Reason</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
           {appointments.map((appt) => (
-            <AppointmentTicket key={appt._id} appointment={appt} viewerRole={user?.role} onCancel={handleCancel} />
+            <tr key={appt._id}>
+              <td>{user.role === 'doctor' ? appt.patient?.name : `Dr. ${appt.doctor?.name}`}</td>
+              <td>{appt.date}</td>
+              <td>{appt.time}</td>
+              <td>{appt.reason || '-'}</td>
+              <td>
+                <span className={`badge ${appt.status}`}>{appt.status}</span>
+              </td>
+              <td>
+                {appt.status === 'booked' && (
+                  <button className="btn btn-outline btn-small" onClick={() => handleCancel(appt._id)}>
+                    Cancel
+                  </button>
+                )}
+              </td>
+            </tr>
           ))}
-        </div>
-      )}
+        </tbody>
+      </table>
     </div>
   );
 }

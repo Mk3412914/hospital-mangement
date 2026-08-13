@@ -5,7 +5,7 @@ const {
   getPatients,
 } = require("../controllers/userController");
 
-const { protect } = require("../middleware/auth.js");
+const { protect } = require("../middleware/auth");
 
 const router = express.Router();
 

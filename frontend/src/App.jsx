@@ -1,54 +1,51 @@
-import React from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
-import TopBar from "./components/TopBar.jsx";
-import ProtectedRoute from "./components/ProtectedRoute.jsx";
-import Login from "./pages/Login.jsx";
-import Register from "./pages/Register.jsx";
-import Doctors from "./pages/Doctors.jsx";
-import Patients from "./pages/Patients.jsx";
-import Appointments from "./pages/Appointments.jsx";
-import { useAuth } from "./context/AuthContext.jsx";
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import Navbar from './components/Navbar';
+import PrivateRoute from './components/Privateroutes';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import Doctors from './pages/Doctors';
+import BookAppointment from './pages/BookAppointment';
+import Appointments from './pages/Appointments';
+
+function Home() {
+  const { user } = useAuth();
+  return <Navigate to={user ? '/doctors' : '/login'} replace />;
+}
 
 export default function App() {
-  const { user, ready } = useAuth();
-
-  if (!ready) return null;
-
   return (
-    <div className="app-shell">
-      <TopBar />
+    <AuthProvider>
+      <Navbar />
       <Routes>
-        <Route path="/" element={<Navigate to={user ? "/appointments" : "/login"} replace />} />
-        <Route path="/login" element={user ? <Navigate to="/appointments" replace /> : <Login />} />
-        <Route path="/register" element={user ? <Navigate to="/appointments" replace /> : <Register />} />
-
-        <Route
-          path="/appointments"
-          element={
-            <ProtectedRoute>
-              <Appointments />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
         <Route
           path="/doctors"
           element={
-            <ProtectedRoute roles={["patient"]}>
+            <PrivateRoute>
               <Doctors />
-            </ProtectedRoute>
+            </PrivateRoute>
           }
         />
         <Route
-          path="/patients"
+          path="/book"
           element={
-            <ProtectedRoute roles={["doctor"]}>
-              <Patients />
-            </ProtectedRoute>
+            <PrivateRoute>
+              <BookAppointment />
+            </PrivateRoute>
           }
         />
-
-        <Route path="*" element={<Navigate to={user ? "/appointments" : "/login"} replace />} />
+        <Route
+          path="/appointments"
+          element={
+            <PrivateRoute>
+              <Appointments />
+            </PrivateRoute>
+          }
+        />
       </Routes>
-    </div>
+    </AuthProvider>
   );
 }

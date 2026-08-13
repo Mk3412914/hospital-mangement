@@ -4,13 +4,13 @@ const {
   bookAppointment,
   getAppointments,
   cancelAppointment,
-} = require("../controllers/appointmentController.js");
+} = require("../controllers/appointmentController");
 
-const { protect } = require("../middleware/auth.js");
+const { protect } = require("../middleware/auth");
 
 const router = express.Router();
 
-// All appointment APIs require login
+// All appointment APIs require authentication
 router.use(protect);
 
 router.post("/", bookAppointment);

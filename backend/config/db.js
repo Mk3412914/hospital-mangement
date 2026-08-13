@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 
 const connectDB = async () => {
   try {
-    const uri = process.env.MONGO_URI || "mongodb+srv://mk3412914_db_user:lzinxJCTslwEZZj4@cluster0.uuyje5d.mongodb.net/?appName=Cluster0";
+    const uri = process.env.MONGO_URI || "mongodb+srv://mk3412914_db_user:eaLe2AZRCf5TO1Bm@cluster0.gaysb4c.mongodb.net/?appName=Cluster0";
     await mongoose.connect(uri);
     console.log(`MongoDB connected: ${mongoose.connection.host} - db.js:7`);
   } catch (err) {
@@ -10,5 +10,4 @@ const connectDB = async () => {
     process.exit(1);
   }
 };
-
 module.exports = connectDB;

@@ -1,71 +1,47 @@
-import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { AuthAPI } from "../services/api.js";
-import { useAuth } from "../context/AuthContext.jsx";
+import { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
-  const [form, setForm] = useState({ username: "", password: "" });
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [form, setForm] = useState({ username: '', password: '' });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  function update(field) {
-    return (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
-  }
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  async function handleSubmit(e) {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-    setLoading(true);
+    setError('');
+    setBusy(true);
     try {
-      const data = await AuthAPI.login(form);
-      login(data.token, data.user);
-      navigate("/appointments");
+      await login(form.username, form.password);
+      navigate('/doctors');
     } catch (err) {
-      setError(err.message);
+      setError(err.response?.data?.message || 'Login failed');
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
-  }
+  };
 
   return (
-    <div className="auth-wrap">
-      <div className="auth-card">
-        <div className="brand">
-          <span className="brand-mark" />
-          Meridian Health
-        </div>
-        <h1>Welcome back</h1>
-        <p className="auth-sub">Sign in to manage your appointments.</p>
+    <div className="auth-page">
+      <form className="card" onSubmit={handleSubmit}>
+        <h2>Login</h2>
+        {error && <p className="error">{error}</p>}
 
-        {error && <div className="alert alert-error">{error}</div>}
+        <label>Username</label>
+        <input name="username" value={form.username} onChange={handleChange} required />
 
-        <form onSubmit={handleSubmit}>
-          <div className="field">
-            <label htmlFor="username">Username</label>
-            <input id="username" value={form.username} onChange={update("username")} autoComplete="username" required />
-          </div>
-          <div className="field">
-            <label htmlFor="password">Password</label>
-            <input
-              id="password"
-              type="password"
-              value={form.password}
-              onChange={update("password")}
-              autoComplete="current-password"
-              required
-            />
-          </div>
-          <button className="btn btn-primary btn-block" type="submit" disabled={loading}>
-            {loading ? "Signing in\u2026" : "Sign in"}
-          </button>
-        </form>
+        <label>Password</label>
+        <input type="password" name="password" value={form.password} onChange={handleChange} required />
 
-        <div className="auth-switch">
-          New here? <Link to="/register">Create an account</Link>
-        </div>
-      </div>
+        <button className="btn" type="submit" disabled={busy}>
+          {busy ? 'Logging in...' : 'Login'}
+        </button>
+        <p>No account? <Link to="/register">Register</Link></p>
+      </form>
     </div>
   );
 }

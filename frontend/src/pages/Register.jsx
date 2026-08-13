@@ -1,145 +1,77 @@
-import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { AuthAPI } from "../services/api.js";
-import { useAuth } from "../context/AuthContext.jsx";
-
-const initialForm = {
-  role: "patient",
-  username: "",
-  password: "",
-  name: "",
-  email: "",
-  phone: "",
-  specialization: "",
-  age: "",
-  gender: "",
-};
+import { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 export default function Register() {
-  const [form, setForm] = useState(initialForm);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { register } = useAuth();
   const navigate = useNavigate();
+  const [form, setForm] = useState({
+    name: '',
+    username: '',
+    email: '',
+    password: '',
+    role: 'patient',
+    phone: '',
+    specialization: '',
+  });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  function update(field) {
-    return (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
-  }
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  function setRole(role) {
-    setForm((f) => ({ ...f, role }));
-  }
-
-  async function handleSubmit(e) {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-    setLoading(true);
+    setError('');
+    setBusy(true);
     try {
-      const payload = { ...form };
-      if (payload.role === "doctor") {
-        delete payload.age;
-        delete payload.gender;
-      } else {
-        delete payload.specialization;
-        if (payload.age) payload.age = Number(payload.age);
-      }
-      const data = await AuthAPI.register(payload);
-      login(data.token, data.user);
-      navigate("/appointments");
+      await register(form);
+      navigate('/doctors');
     } catch (err) {
-      setError(err.message);
+      setError(err.response?.data?.message || 'Registration failed');
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
-  }
+  };
 
   return (
-    <div className="auth-wrap">
-      <div className="auth-card" style={{ maxWidth: 460 }}>
-        <div className="brand">
-          <span className="brand-mark" />
-          Meridian Health
-        </div>
-        <h1>Create your account</h1>
-        <p className="auth-sub">Register as a patient or a doctor to get started.</p>
+    <div className="auth-page">
+      <form className="card" onSubmit={handleSubmit}>
+        <h2>Register</h2>
+        {error && <p className="error">{error}</p>}
 
-        <div className="role-toggle">
-          <button type="button" className={form.role === "patient" ? "active" : ""} onClick={() => setRole("patient")}>
-            Patient
-          </button>
-          <button type="button" className={form.role === "doctor" ? "active" : ""} onClick={() => setRole("doctor")}>
-            Doctor
-          </button>
-        </div>
+        <label>Full name</label>
+        <input name="name" value={form.name} onChange={handleChange} required />
 
-        {error && <div className="alert alert-error">{error}</div>}
+        <label>Username</label>
+        <input name="username" value={form.username} onChange={handleChange} required />
 
-        <form onSubmit={handleSubmit}>
-          <div className="grid-2">
-            <div className="field">
-              <label htmlFor="name">Full name</label>
-              <input id="name" value={form.name} onChange={update("name")} required />
-            </div>
-            <div className="field">
-              <label htmlFor="username">Username</label>
-              <input id="username" value={form.username} onChange={update("username")} required minLength={3} />
-            </div>
-          </div>
+        <label>Email</label>
+        <input type="email" name="email" value={form.email} onChange={handleChange} required />
 
-          <div className="grid-2">
-            <div className="field">
-              <label htmlFor="email">Email</label>
-              <input id="email" type="email" value={form.email} onChange={update("email")} required />
-            </div>
-            <div className="field">
-              <label htmlFor="phone">Phone</label>
-              <input id="phone" value={form.phone} onChange={update("phone")} />
-            </div>
-          </div>
+        <label>Password</label>
+        <input type="password" name="password" value={form.password} onChange={handleChange} minLength={6} required />
 
-          <div className="field">
-            <label htmlFor="password">Password</label>
-            <input id="password" type="password" value={form.password} onChange={update("password")} required minLength={6} />
-          </div>
+        <label>Phone</label>
+        <input name="phone" value={form.phone} onChange={handleChange} />
 
-          {form.role === "doctor" ? (
-            <div className="field">
-              <label htmlFor="specialization">Specialization</label>
-              <input
-                id="specialization"
-                placeholder="e.g. Cardiology"
-                value={form.specialization}
-                onChange={update("specialization")}
-                required
-              />
-            </div>
-          ) : (
-            <div className="grid-2">
-              <div className="field">
-                <label htmlFor="age">Age</label>
-                <input id="age" type="number" min="0" value={form.age} onChange={update("age")} required />
-              </div>
-              <div className="field">
-                <label htmlFor="gender">Gender</label>
-                <select id="gender" value={form.gender} onChange={update("gender")}>
-                  <option value="">Prefer not to say</option>
-                  <option value="female">Female</option>
-                  <option value="male">Male</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
-            </div>
-          )}
+        <label>Role</label>
+        <select name="role" value={form.role} onChange={handleChange}>
+          <option value="patient">Patient</option>
+          <option value="doctor">Doctor</option>
+        </select>
 
-          <button className="btn btn-primary btn-block" type="submit" disabled={loading} style={{ marginTop: 6 }}>
-            {loading ? "Creating account\u2026" : "Create account"}
-          </button>
-        </form>
+        {form.role === 'doctor' && (
+          <>
+            <label>Specialization</label>
+            <input name="specialization" value={form.specialization} onChange={handleChange} placeholder="e.g. Cardiology" />
+          </>
+        )}
 
-        <div className="auth-switch">
-          Already registered? <Link to="/login">Sign in</Link>
-        </div>
-      </div>
+        <button className="btn" type="submit" disabled={busy}>
+          {busy ? 'Creating account...' : 'Register'}
+        </button>
+        <p>Already have an account? <Link to="/login">Login</Link></p>
+      </form>
     </div>
   );
 }
