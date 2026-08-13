@@ -1,15 +1,14 @@
-const mongoose = require("mongoose");
+const mongoose = require('mongoose');
 
-async function connectDB() {
-  const uri = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/hospital_appointment_system";
-
+const connectDB = async () => {
   try {
+    const uri = process.env.MONGO_URI || "mongodb+srv://mk3412914_db_user:Cnl5vw8dp0702CzJ@cluster0.uuyje5d.mongodb.net/?appName=Cluster0";
     await mongoose.connect(uri);
-    console.log(`[db] MongoDB connected -> ${mongoose.connection.host}/${mongoose.connection.name}`);
+    console.log(`MongoDB connected: ${mongoose.connection.host} - db.js:7`);
   } catch (err) {
-    console.error("[db] MongoDB connection failed:", err.message);
+    console.error(`MongoDB connection error: ${err.message} - db.js:9`);
     process.exit(1);
   }
-}
+};
 
 module.exports = connectDB;
