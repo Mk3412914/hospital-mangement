@@ -2,14 +2,14 @@ import axios from "axios";
 
 const api = axios.create({
   baseURL:
-    import.meta.env.VITE_API_URL ||
-    "http://localhost:8000/api",
+    import.meta.env.VITE_API_URL || "http://localhost:8001/api",
 
   headers: {
     "Content-Type": "application/json",
   },
 });
 
+// Request Interceptor
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
@@ -17,7 +17,7 @@ api.interceptors.request.use(
     console.log(
       "API:",
       config.method?.toUpperCase(),
-      config.url
+      `${config.baseURL}${config.url}`
     );
 
     console.log(
@@ -31,11 +31,16 @@ api.interceptors.request.use(
 
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => {
+    return Promise.reject(error);
+  }
 );
 
+// Response Interceptor
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    return response;
+  },
 
   (error) => {
     console.error(
